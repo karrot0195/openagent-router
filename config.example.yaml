@@ -1,0 +1,60 @@
+# openagent-router — example configuration.
+# Copy to config.yaml and adjust. Secrets are read from environment via *_env.
+#
+# Management is CLI-only (config + restart). The HTTP server exposes agent-facing
+# OpenAI-compatible routes only (/v1/*, /healthz).
+#
+# Examples:
+#   openagent-router provider add --config config.yaml --name commandcode \
+#     --base-url https://api.commandcode.ai/provider/v1 --api-key-env CMD_API_KEY
+#   openagent-router provider discover --config config.yaml --name commandcode
+#   openagent-router model add --config config.yaml --provider commandcode \
+#     --upstream-model deepseek/deepseek-v4-flash
+#   openagent-router serve --config config.yaml
+
+server:
+  host: 0.0.0.0
+  port: 9040
+  # If set, /v1/* requires: Authorization: Bearer <one of these keys>
+  # caller_keys:
+  #   - env: ROUTER_KEY_1
+
+lb:
+  algorithm: weighted_round_robin   # weighted_round_robin | least_connections | random | consistent_hash
+  sticky: true
+  affinity_scope: session_model     # session_model (default) | model (active/passive per model)
+  affinity_header: X-Session-ID     # also accepts X-Conversation-ID
+  affinity_ttl: 30m
+
+health:
+  check_interval: 10m               # active probe interval for blacklisted targets
+  probe_timeout: 10s
+  probe_path: /models               # GET {base_url}{probe_path}; fallback to chat if unsupported
+  recovery_failure_threshold: 5     # consecutive failed probes -> delete/disable
+  flap_blacklist_threshold: 0       # 0 = off; set 5 to also delete after 5 blacklist episodes
+  delete_mode: hard                # hard (remove + tombstone) | soft (enabled=false)
+  cooldown_429: 60s                 # temporary circuit-open on rate limit
+  retry:
+    max_attempts: 3
+    retry_on: [connect_error, timeout, http_5xx, upstream_401_403, http_408]
+
+persistence:
+  database: sqlite:///./data/router.db
+
+providers:
+  - name: commandcode
+    type: openai_compatible
+    base_url: https://api.commandcode.ai/provider/v1
+    api_key_env: CMD_API_KEY
+    discover_models: true
+    # extra_headers: {}
+    # targets:                       # explicit / extra keys beyond discovery
+    #   - upstream_model: deepseek/deepseek-v4-flash
+    #     public_model: deepseek/deepseek-v4-flash
+    #     api_key_env: CMD_API_KEY_2
+    #     weight: 1
+    # pools:                         # virtual public models that balance across members
+    #   - public_model: openagent-free:free
+    #     members:
+    #       source: targets
+    #       upstream_model_suffix: ":free"

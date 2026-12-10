@@ -1,0 +1,35 @@
+[package]
+name = "openagent-router"
+version = "0.1.0"
+edition = "2021"
+description = "OpenAI-compatible LLM gateway: load balancing, sticky sessions, health/blacklist/recovery."
+license = "MIT"
+
+[[bin]]
+name = "openagent-router"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+
+# Planned for later milestones (kept commented until their modules land):
+# thiserror = "1"
+# chrono = { version = "0.4", features = ["serde"] }
+# dotenvy = "0.15"
+# sqlx = { version = "0.8", features = ["sqlite", "runtime-tokio-rustls", "macros", "migrate"] }
+# metrics = "0.24"
+# metrics-exporter-prometheus = "0.16"
+# tower-http = { version = "0.6", features = ["trace", "timeout", "compression-gzip"] }
+
+[dev-dependencies]
+tempfile = "3"
+# wiremock = "0.6"
